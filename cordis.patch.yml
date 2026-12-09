@@ -1,0 +1,28 @@
+﻿# dsh-search-out - bundle patch
+#
+# Installing the package is enough: this insert entry mounts the plugin in the
+# profile that lists the bundle.
+#
+#   dsh plugin --profile desktop add link:<absolute path to this folder>
+#
+# Optional configuration (all fields have defaults in lib/index.js):
+#
+#   - insert:
+#       - id: search-out
+#         name: dsh-search-out
+#         config:
+#           petSize: 192
+#           ocr: image               # image = send the cropped pixels (default);
+#                                    # auto = same; ocr = never send the picture
+#           preferVisionRoute: true   # current model text-only -> use one that sees
+#           fallbackRoutes: []        # "provider/model" list, tried in order
+#           provider: workbuddy       # omit both to use the DSH default model
+#           model: glm-5.3-flash
+#           matchTitles: "DeepSeek Harness,DeepSeek"
+#
+# The same keys can be set in ~/.dsh/search-out/config.json, which wins over the
+# bundle config (the profile is not always writable). See README.md.
+
+- insert:
+    - id: search-out
+      name: dsh-search-out

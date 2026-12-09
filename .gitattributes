@@ -1,0 +1,17 @@
+# Windows PowerShell 5.1 reads a .ps1 without a UTF-8 BOM as ANSI and mis-parses
+# non-ASCII comments badly enough that param() stops binding - see PROGRESS.md.
+# A .ps1 therefore only works with CRLF endings, everywhere, on every platform.
+*.ps1   text eol=crlf
+*.psm1  text eol=crlf
+
+# Everything else is plain text with LF. `-text` on binaries stops Git from
+# trying to normalise or diff them.
+*.js    text eol=lf
+*.mjs   text eol=lf
+*.json  text eol=lf
+*.yml   text eol=lf
+*.md    text eol=lf
+
+*.png   binary
+*.ico   binary
+*.tgz   binary

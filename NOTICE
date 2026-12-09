@@ -1,0 +1,50 @@
+# Third-party attribution
+
+`dsh-search-out` is an independent plugin. It does not vendor another plugin at
+runtime and has no third-party npm dependency. Two kinds of borrowed material
+exist and are listed here.
+
+## 1. Window behaviour ported from `dsh-desktop-pet`
+
+- Project: `dsh-desktop-pet` 0.2.0 — <https://github.com/sereinmono/dsh-desktop-pet>
+- License: MIT
+- What was reused: the **window contract and pointer semantics**, re-implemented
+  for the Win32/WinForms shell in `assets/win/ui.ps1`:
+
+  | Behaviour | Reference |
+  | --- | --- |
+  | borderless / transparent / always-on-top / skip-taskbar window | `assets/neutralino/neutralino.config.json` |
+  | pointer move only becomes a drag above 3 physical pixels | `assets/neutralino/resources/index.html` (`moved` flag, `index.html:164`) |
+  | a press that never moved is a click | `index.html` `endDrag()` (`index.html:184-189`) |
+  | pet drawn into the top of the window, bottom area kept non-interactive | `assets/neutralino/resources/pet-render.js` (`layoutForScale`, `BOTTOM_PAD_FRAC`) |
+  | right-click menu with a single "close pet" style action | `index.html` `#menu` block |
+  | window position persisted under the user's home | `lib/index.js` (`src/persistence.ts`, `~/.dsh/desktop-pet/position.json`) |
+
+  `docs/shell-parity.md` maps each of these to the new implementation.
+  No source file was copied verbatim; the Neutralino frontend bundle
+  (`neutralino.js`, `index.html`, `pet-render.js`) is **not** redistributed here.
+
+## 2. Pet sprite — ACTION REQUIRED BEFORE PUBLIC RELEASE
+
+The shipped `assets/pet/pet.png` (256x256, 32bpp ARGB) was **derived from a
+user-supplied picture** by `scripts/import-pet.ps1` (trim margin → square crop →
+scale to 256px → near-white to alpha). Its upstream provenance and licence are
+**not** established by this repository, so it must not be assumed to be
+redistributable under the MIT terms of the code.
+
+Before publishing, replace it with one of:
+
+- `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/gen-pet.ps1`
+  — deterministically draws a placeholder sprite with System.Drawing. No
+  third-party image, no licence obligation. This is the safe default for a
+  public repository.
+- an original asset, or one whose licence you have verified, imported with
+  `scripts/import-pet.ps1 -Source <image>`.
+
+`scripts/gen-pet.ps1` and `scripts/import-pet.ps1` are both first-party and MIT;
+only the resulting PNG carries an external provenance question.
+
+## Trademarks
+
+DeepSeek, DeepSeek Harness and DSH are names of their respective owners. This
+plugin is not affiliated with or endorsed by them.

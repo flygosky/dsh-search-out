@@ -1,0 +1,52 @@
+{
+  "name": "dsh-search-out",
+  "version": "0.2.4",
+  "description": "Desktop search assistant for DeepSeek Harness: drag a screen region on the desktop pet to translate it, ask a question about it, and get an approval alert bubble when DSH needs authorization.",
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "files": [
+    "lib",
+    "assets",
+    "docs",
+    "scripts",
+    "cordis.patch.yml",
+    "README.md",
+    "NOTICE",
+    "LICENSE"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "os": [
+    "win32"
+  ],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "desktop-pet",
+    "ocr",
+    "translate",
+    "screenshot"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "scripts": {
+    "normalize": "node scripts/normalize-ps1.mjs",
+    "test": "node test/smoke.mjs",
+    "test:plugin": "node test/plugin.mjs",
+    "test:protocol": "node test/protocol.mjs",
+    "test:vision": "node test/vision.mjs",
+    "test:all": "node test/scale.mjs && node test/vision.mjs && node test/smoke.mjs && node test/protocol.mjs && node test/plugin.mjs",
+    "prepack": "node scripts/normalize-ps1.mjs"
+  }
+}

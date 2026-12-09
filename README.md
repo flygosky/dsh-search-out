@@ -30,7 +30,7 @@
 | **0.2.4** 桌宠被拖到屏幕左边缘时结果窗可能整个开在屏外 | 结果窗只钳制了右/下边界，**没有左边界钳制**（提问框有） | 补左边界钳制，与提问框对齐 |
 | **0.2.4** 「认不出来」无法判断是图的问题还是模型的问题 | 日志按设计只记字符数、不记屏幕内容 | 新增 `/searchout debug on`：保存实际发出的裁剪图到 `~/.dsh/search-out/debug/`（留最近 20 张）+ 把问题/OCR/回答前 200 字写进日志 |
 | **0.2.3** 小框选被当成缩略图发出去 | 0.2.2 改截图直送时 `upscale: !useImage` 在图片通道下恒为 `false`，而 `false` 当时等于「强制 1x」，把放大逻辑一起关掉了 | 新增 `scaleForImage()`：长边不足下限才放大；`crop.ps1` 倍数钳位 4→8；图片通道失败一律先降级到文字通道再考虑换路由 |
-| **0.2.2** 框选区域应该直接当图片发，却先被 OCR 转成文字 | 默认通道是 `ocr: 'auto'`，探测到当前路由纯文本就**主动降级**到 OCR；而本机 DSH 默认模型正是纯文本的 `qw/deepseek-v4.1-flash-1017` | 默认改为 `ocr: 'image'`；纯文本路由不再降级，而是从 harness 模型目录里挑一个能吃图的路由并用 `prepareCall` 逐个复核后改走它。OCR 只剩「全目录无视觉模型」和「图片调用失败」两种触发，且都会在结果窗里写明 |
+| **0.2.2** 框选区域应该直接当图片发，却先被 OCR 转成文字 | 默认通道是 `ocr: 'auto'`，探测到当前路由纯文本就**主动降级**到 OCR；而本机 DSH 默认模型正是纯文本的 `example-text-only/example-flash` | 默认改为 `ocr: 'image'`；纯文本路由不再降级，而是从 harness 模型目录里挑一个能吃图的路由并用 `prepareCall` 逐个复核后改走它。OCR 只剩「全目录无视觉模型」和「图片调用失败」两种触发，且都会在结果窗里写明 |
 | 框选翻译后拿不到结果 | 替换已打开的框选窗时，旧窗 `FormClosed` 用**全局** `$script:selSeq`（已被新请求覆盖）发 `select-cancel`，新请求被当成取消；随后的 `select-confirm` 无人接收 | seq 存进窗口自己的 `Tag`，替换时把旧窗标记为已结算；`select-too-small` 不再重发 `select`，沿用同一 seq 让用户直接重画 |
 | 同上（模型侧） | 主路由 429 限流后只在同一路线上重试一次，失败就只闪 5 秒气泡 | 路由 × 通道双层回退（`fallbackRoutes` + DSH 默认模型），错误分类后落「翻译失败」结果小窗，写清原因与下一步 |
 | 提问框打几个字母就打不动 | 2 秒 topmost 看门狗调 `Assert-TopMost $petForm -Toggle`，而托管 `Form.TopMost` setter 的 `SetWindowPos` **不带 `SWP_NOACTIVATE`**，每 2 秒抢走光标；焦点守护 6 秒后放弃，之后再没人抢回来 | 新增 `DshSoLayer.ReTopMost()`，两跳都带 `SWP_NOACTIVATE`；提问框打开期间桌宠完全不做 Z 序往返；焦点守护改成常驻，只做零注入的光标修复 |
@@ -164,9 +164,9 @@ OCR 只在两种情况下才会跑：
 启动时 `boot.log` 就会把结论写出来，不用等框选：
 
 ```
-route check: qw/deepseek-v4.1-flash-1017 image=no efforts=[] defaultEffort=null ocr=image
+route check: example-text-only/example-flash image=no efforts=[] defaultEffort=null ocr=image
 catalog scan: 30 models, 14 accept images
-vision fallback: qw/deepseek-v4.1-flash-1017 cannot take images -> screenshots will go to deepseek-official/deepseek-flash
+vision fallback: example-text-only/example-flash cannot take images -> screenshots will go to example-official/example-flash
 ```
 
 `/searchout models` 列出目录里全部模型并标出哪些支持图片，`/searchout model <provider>/<model>`
@@ -230,7 +230,7 @@ nearest 的平均相似度只有 **46.8%**，bicubic 是 **71.8%**；逐倍数�
 ```json
 {
   "ocr": "image",
-  "fallbackRoutes": ["workbuddy/glm-5.3-flash", "deepseek-official/deepseek-flash"]
+  "fallbackRoutes": ["example-vision/example-vl", "example-official/example-flash"]
 }
 ```
 
@@ -250,12 +250,12 @@ nearest 的平均相似度只有 **46.8%**，bicubic 是 **71.8%**；逐倍数�
 启动后在 `boot.log` 里能看到它有没有生效、以及这条路由到底能不能收图：
 
 ```
-user config: {"provider":"workbuddy","model":"glm-5.3-flash"}
-route check: workbuddy/glm-5.3-flash image=yes efforts=["low","high","max"] defaultEffort="high" ocr=auto
+user config: {"provider":"example-vision","model":"example-vl"}
+route check: example-vision/example-vl image=yes efforts=["low","high","max"] defaultEffort="high" ocr=auto
 ```
 
 `image=yes` 才会真正「截图直送」；`image=no` 说明该模型声明为纯文本（DSH 会把图片换成占位
-字符串），此时一定回退 OCR。`qw/deepseek-v4.1-flash-1017` 就是 `image=["text"]`。
+字符串），此时一定回退 OCR。`example-text-only/example-flash` 就是 `image=["text"]`。
 想恢复跟随 DSH 默认模型：删掉这个文件，或 `/searchout model default`。
 
 ## OCR 就绪条件（仅回退时用到）
@@ -401,12 +401,12 @@ powershell -File scripts/verify-topmost.ps1       # 开一个覆盖窗，用真�
 并把原因写进结果窗和 `boot.log`。要看具体原因，看这两行：
 
 ```
-route qw/deepseek-v4.1-flash-1017: image=["text"] efforts=[] ... # 这个路由不吃图、也没有 effort 可降
+route example-text-only/example-flash: image=["text"] efforts=[] ... # 这个路由不吃图、也没有 effort 可降
 answer: 0 chars, finish=max-tokens, reasoning=812, chunks=...     # 答案为空，思考吃了 812 字
 ```
 
 第一行的 `image=["text"]` 表示该模型**不接受图片**，所以「截图直送」在它身上会自动回退成 OCR 文本
-（脚注显示 `OCR 文本`）。想要真正的截图直送，得换一个多模态模型（workbuddy 提供方的
+（脚注显示 `OCR 文本`）。想要真正的截图直送，得换一个多模态模型（example-vision 提供方的
 `supportsImages: true` 模型即可），或者显式指定：在插件 config 里写 `provider` / `model`。
 
 **提问框里打不进字**：窗口画出来但**前台窗口不是它**，按键全给了别的窗口。根因有两层，都修了：

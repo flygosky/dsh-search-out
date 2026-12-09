@@ -24,25 +24,30 @@ exist and are listed here.
   No source file was copied verbatim; the Neutralino frontend bundle
   (`neutralino.js`, `index.html`, `pet-render.js`) is **not** redistributed here.
 
-## 2. Pet sprite — ACTION REQUIRED BEFORE PUBLIC RELEASE
+## 2. Pet sprite — THIRD-PARTY ARTWORK, NOT COVERED BY THIS LICENCE
 
-The shipped `assets/pet/pet.png` (256x256, 32bpp ARGB) was **derived from a
-user-supplied picture** by `scripts/import-pet.ps1` (trim margin → square crop →
-scale to 256px → near-white to alpha). Its upstream provenance and licence are
-**not** established by this repository, so it must not be assumed to be
-redistributable under the MIT terms of the code.
+The shipped `assets/pet/pet.png` (256x256, 32bpp ARGB) is **third-party anime
+artwork**: a fan illustration (green-haired character with a "CHU!" speech
+bubble and hearts). It was supplied by the repository owner and imported with
+`scripts/import-pet.ps1` (trim margin → square crop → scale to 256px →
+near-white to alpha).
 
-Before publishing, replace it with one of:
+**The MIT licence in `LICENSE` covers the source code of this plugin only. It
+does not extend to `assets/pet/pet.png`.** The upstream author, licence and
+redistribution terms of that illustration are not established by this
+repository. Anyone who redistributes this project, or derives a package from
+it, is responsible for determining whether they may reuse that image.
+
+To publish or redistribute safely, replace it with one of:
 
 - `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/gen-pet.ps1`
   — deterministically draws a placeholder sprite with System.Drawing. No
-  third-party image, no licence obligation. This is the safe default for a
-  public repository.
+  third-party image, no licence obligation.
 - an original asset, or one whose licence you have verified, imported with
   `scripts/import-pet.ps1 -Source <image>`.
 
 `scripts/gen-pet.ps1` and `scripts/import-pet.ps1` are both first-party and MIT;
-only the resulting PNG carries an external provenance question.
+only the shipped PNG carries the external provenance question.
 
 ## Trademarks
 

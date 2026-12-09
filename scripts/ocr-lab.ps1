@@ -2,7 +2,9 @@
 Add-Type -AssemblyName System.Drawing
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
-$root = 'C:\Users\ASUS\Documents\deepseek-harness\default-workspace\dsh-search-out'
+# resolve the package root from this script's own location (scripts/..), so the
+# lab works from any checkout instead of one hardcoded machine path
+$root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $ocr = Join-Path $root 'assets\ps\ocr.ps1'
 $work = Join-Path $env:TEMP 'ocr-lab'
 New-Item -ItemType Directory -Path $work -Force | Out-Null
@@ -34,8 +36,18 @@ function Mean-Luma([System.Drawing.Bitmap]$bmp) {
   return [Math]::Round($sum / $n, 1)
 }
 
-$sources = Get-ChildItem 'C:\Users\ASUS\AppData\Local\Temp\dsh-search-out-10892' -Filter 'selection-*.png' |
+# Sample real crops from the plugin's own scratch dirs (%TEMP%\dsh-search-out-<pid>).
+# These are produced by normal use of the assistant; take the newest across all
+# sessions so the lab has something to chew on without a hardcoded machine path.
+$sources = @()
+$scratch = Join-Path $env:TEMP 'dsh-search-out-*'
+$sources = Get-ChildItem -Path $scratch -Filter 'selection-*.png' -Recurse -ErrorAction SilentlyContinue |
   Sort-Object LastWriteTime -Descending | Select-Object -First 2
+if ($sources.Count -eq 0) {
+  "No selection-*.png found under $scratch."
+  "框选几次让插件产生裁剪图，或把任意 PNG 放进那个目录再跑本脚本。"
+  exit 0
+}
 
 foreach ($src in $sources) {
   "=== $($src.Name) ==="

@@ -20,6 +20,14 @@
     "LICENSE"
   ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/flygosky/dsh-search-out.git"
+  },
+  "homepage": "https://github.com/flygosky/dsh-search-out#readme",
+  "bugs": {
+    "url": "https://github.com/flygosky/dsh-search-out/issues"
+  },
   "engines": {
     "node": ">=20"
   },

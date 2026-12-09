@@ -12,7 +12,7 @@
 | 小框选 | 长边 <768px 自动放大（最多 8x，bicubic）；`node scripts/ab-filter.mjs` 可复现滤镜与倍数的实测依据 |
 | 排查开关 | `/searchout debug on` 保存实际发出的裁剪图 + 回答前 200 字（会话级，默认关） |
 | 输入通道 | **`ocr: image`**：框选区域原样作为图片附件发送，不再先过 OCR |
-| 实际发图路由 | DSH 默认模型 `qw/deepseek-v4.1-flash-1017` 是纯文本，启动时自动复核目录并改走 `deepseek-official/deepseek-flash`（`boot.log` 的 `vision fallback` 行） |
+| 实际发图路由 | DSH 默认模型 `example-text-only/example-flash` 是纯文本，启动时自动复核目录并改走 `example-official/example-flash`（`boot.log` 的 `vision fallback` 行） |
 | 桌宠窗口 | `192x192`，`0x90088`（含 TOPMOST），完整落在 2560×1600 屏内 |
 | 桌宠形象 | 用户提供的图，`assets/pet/pet.png`（256×256，白底已透明化） |
 | 三条链路 | 框选翻译 / 截图提问 / 审批提醒，均在真机跑通过 |
@@ -43,7 +43,7 @@
 ```
 22:11:39 cropped 408x194 from 204x97 (scale 2x, bicubic, screenshot path)
 22:11:39 ocr skipped (screenshot only)
-22:11:39 model call (translate, workbuddy/deepseek-v4.1-flash, image)
+22:11:39 model call (translate, example-vision/example-vl, image)
 22:11:43 answer: 25 chars, finish=stop, reasoning=913
 22:11:43 flow: done in 3.4s, 25 chars
 ```
@@ -157,7 +157,7 @@ rect        图片通道(修前)      图片通道(修后)
 
 ```
 build 0.2.3 - input channel image (screenshot is the payload)
-route check: deepseek-official/deepseek-flash image=yes efforts=["off","low","high","max"] ocr=image
+route check: example-official/example-flash image=yes efforts=["off","low","high","max"] ocr=image
 ```
 
 默认模型已经是 `image=yes`，截图直送不再需要回退，`vision fallback` 行按设计不出现。
@@ -168,7 +168,7 @@ route check: deepseek-official/deepseek-flash image=yes efforts=["off","low","hi
 
 第十九轮虽然修好了「拿不到结果」，但输入通道的默认值仍是 `ocr: 'auto'`——它会在探测到
 当前路由是纯文本时**主动降级到 OCR**。而本机 DSH 默认模型恰好就是
-`qw/deepseek-v4.1-flash-1017`（`image=["text"]`），所以每一次框选都还在走 OCR，翻译结果
+`example-text-only/example-flash`（`image=["text"]`），所以每一次框选都还在走 OCR，翻译结果
 依旧是 `搜索未知` 那种转写垃圾。修 bug 修对了，但没修到用户真正要的行为。
 
 改法：
@@ -192,16 +192,16 @@ route check: deepseek-official/deepseek-flash image=yes efforts=["off","low","hi
 ```
 build 0.2.2 - input channel image (screenshot is the payload)
 user config: {"ocr":"image","preferVisionRoute":true,"fallbackToDefault":true}
-route check: qw/deepseek-v4.1-flash-1017 image=no efforts=[] defaultEffort=null ocr=image
+route check: example-text-only/example-flash image=no efforts=[] defaultEffort=null ocr=image
 catalog scan: 30 models, 14 accept images
-vision fallback: qw/deepseek-v4.1-flash-1017 cannot take images -> screenshots will go to deepseek-official/deepseek-flash
+vision fallback: example-text-only/example-flash cannot take images -> screenshots will go to example-official/example-flash
 ```
 
-没有出现 `adapter disagrees` 行，说明 `deepseek-official/deepseek-flash` 经 `prepareCall`
+没有出现 `adapter disagrees` 行，说明 `example-official/example-flash` 经 `prepareCall`
 复核后确实收图。
 
 `~/.dsh/search-out/config.json` 已改为 `{ "ocr": "image", "preferVisionRoute": true,
-"fallbackToDefault": true }`，原来钉死的纯文本路由 `qw/deepseek-v4.1-flash-1017` 已移除
+"fallbackToDefault": true }`，原来钉死的纯文本路由 `example-text-only/example-flash` 已移除
 （备份在同目录 `config.json.bak-before-image-direct`）。移除后主路由回落到 DSH 默认模型，
 而默认模型本身就是那条纯文本路由，所以实际发图走的是上面复核出来的视觉路由。
 
@@ -279,7 +279,7 @@ WinForms 的 setter 内部是 `SetWindowPos(hwnd, HWND_TOP, 0,0,0,0, SWP_NOMOVE|
 
 ### 模型侧：429 之后什么都没有
 
-`boot.log` 里 `workbuddy` 路由连续两次 `429 quota_exceeded`（图片通道失败 → OCR 通道重试
+`boot.log` 里 a private provider 路由连续两次 `429 quota_exceeded`（图片通道失败 → OCR 通道重试
 → 同一路由再次 429），流程只闪了一个 5 秒气泡。用户视角就是「框选了、转了、什么都没有」。
 
 修法（`lib/index.js` + `lib/model.js`）：
@@ -349,7 +349,7 @@ foreground hwnd: 10356396  is prompt: False  (… / 'dsh-search-out')   ← 焦�
 翻译这边，用户说「又无法返回答案」，`boot.log` 给出了两个层面的事实：
 
 ```
-flow: image support = no (qw/deepseek-v4.1-flash-1017) -> ocr text
+flow: image support = no (example-text-only/example-flash) -> ocr text
 flow: ocr 3 chars
 answer: 13 chars, finish=stop, reasoning=101
 ```
@@ -364,19 +364,19 @@ answer: 13 chars, finish=stop, reasoning=101
 2. 启动时打一行 `route check: provider/model image=... efforts=...`，
    不用框选就能确认路由能力。
 3. 逐个探测候选（`describeRoute`）：
-   - `workbuddy/hy4flash-free` → `image=no`
-   - `workbuddy/hy4std` → `image=yes efforts=["high"]`，但**实测 100s 还没出结果**（旗舰思考模型）
-   - `workbuddy/glm-5.3-flash` → `image=yes efforts=["low","high","max"]`，选 low **1.8s** 出结果
-4. 最终配置：`{"provider":"workbuddy","model":"glm-5.3-flash"}`。端到端实测：
+   - `example-text-only/example-free` → `image=no`
+   - `example-vision/example-std` → `image=yes efforts=["high"]`，但**实测 100s 还没出结果**（旗舰思考模型）
+   - `example-vision/example-vl` → `image=yes efforts=["low","high","max"]`，选 low **1.8s** 出结果
+4. 最终配置：`{"provider":"example-vision","model":"example-vl"}`。端到端实测：
 
 ```
-flow: image support = yes (workbuddy/glm-5.3-flash) -> screenshot
+flow: image support = yes (example-vision/example-vl) -> screenshot
 flow: cropped 220x125 (scale 1x)
 flow: ocr skipped (screenshot only)
 flow: model call (translate, image)
 answer: 7 chars, finish=stop, reasoning=0
 flow: done in 1.8s
-结果窗: workbuddy / glm-5.3-flash · 截图直送 · 1.8s
+结果窗: example-vision / example-vl · 截图直送 · 1.8s
 ```
 
 回归：`SMOKE OK` / `PLUGIN OK` / `VISION OK` / `SCALE OK` / `PROMPT TYPING OK`（带真实顺序）。
@@ -431,7 +431,7 @@ PROMPT TYPING OK
 
 ```json
 {"cmd":"result","title":"翻译结果","text":"（模型没有返回内容）",
- "meta":"qw / deepseek-v4.1-flash-1017 · OCR 文本 · OCR zh-Hans-CN · 6.2s"}
+ "meta":"example-text-only / example-flash · OCR 文本 · OCR zh-Hans-CN · 6.2s"}
 ```
 
 结果窗其实弹了，只是里面只有那句占位符。`boot.log` 同一时刻是
@@ -442,7 +442,7 @@ PROMPT TYPING OK
 1. **finish 字段读错**。协议里 finish 块是 `{ type:'finish', reason:{kind} }`，
    而旧代码读 `chunk.finish`，于是永远拿到 `null` → 所有「截断」诊断全丢，
    连 `max-tokens` 都识别不出来。这是本轮最关键的 bug。
-2. **思考过程吃掉 token 预算**。路由 `qw/deepseek-v4.1-flash-1017` 的
+2. **思考过程吃掉 token 预算**。路由 `example-text-only/example-flash` 的
    `efforts=[]`（没有可调的思考档位），旧上限 `maxTokens: 900`。
    `finish=max-tokens` + 空 text = 正是当时的症状。现在上限 3000（问答 2000），
    一旦空答案且 finish=max-tokens 就**自动放大 4 倍重试一次**（日志
@@ -454,11 +454,11 @@ PROMPT TYPING OK
 顺带确认的另一件事（很重要）：**这个路由根本不吃图**。
 
 ```
-route qw/deepseek-v4.1-flash-1017: image=["text"] efforts=[] defaultEffort=null defaultMaxTokens=null
+route example-text-only/example-flash: image=["text"] efforts=[] defaultEffort=null defaultMaxTokens=null
 ```
 
 `inputModalities` 明确只有 `text`，DSH 在派发前会把图片替换成占位字符串，所以
-「截图直送」在这个路由上必然回退 OCR。要真发图，得换多模态路由（`dsh-connect-workbuddy`
+「截图直送」在这个路由上必然回退 OCR。要真发图，得换多模态路由（`dsh-connect-example-vision`
 目录里 `supportsImages: true` 的那些），或者在插件 config 里写死 `provider`/`model`。
 
 能力探测也随之改成三态（`yes` / `no` / `unknown`）：没声明 `inputModalities` 的适配器

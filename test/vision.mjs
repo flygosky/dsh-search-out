@@ -180,6 +180,24 @@ async function main() {
     check(/没有识别到文字/.test(textOf(state.content)), 'empty selection is reported honestly')
   }
 
+  // ------------------------------------- outside knowledge is allowed, labelled
+  // Regression lock for a real report: a crop showing just the words
+  // "GPT Claude Gemini DeepSeek Qwen Seedance Wan" was asked what those models
+  // are, and every answer was 「这块区域只列出了模型名称…无法判断」. The system
+  // prompt used to say "不要补充区域外的知识", so the model obeyed and refused a
+  // question any human answers instantly. The rule now allows common knowledge
+  // as long as it is marked as a supplement.
+  {
+    const { ctx, state } = makeCtx({ model: 'ask-vision' })
+    await ask(ctx, { text: '', question: '这些分别是什么模型？', imagePath: cropFile(), route: { provider: 'fake', model: 'ask-vision' } })
+    const system = state.system
+    check(/以这块区域为主要依据/.test(system), 'the region is the subject of the answer', 'rule 3')
+    check(/公认常识|常识/.test(system), 'common knowledge outside the region is permitted', 'rule 4')
+    check(/（补充|据常识/.test(system), 'outside knowledge must be labelled as a supplement', 'rule 4')
+    check(!/不要补充区域外的知识/.test(system), 'the old blanket ban on outside knowledge is gone')
+    check(/只有两种情况才说「看不出」/.test(system), 'refusal is limited to genuinely unanswerable cases', 'rule 5')
+  }
+
   // ------------------------------------------------ missing attachment store
   resetImageCapability()
   {

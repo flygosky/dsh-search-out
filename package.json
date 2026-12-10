@@ -1,6 +1,6 @@
 {
   "name": "dsh-search-out",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "description": "Desktop search assistant for DeepSeek Harness: drag a screen region on the desktop pet to translate it, ask a question about it, and get an approval alert bubble when DSH needs authorization.",
   "type": "module",
   "main": "./lib/index.js",
